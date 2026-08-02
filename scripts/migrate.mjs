@@ -17,7 +17,8 @@
  * Managed Postgres note: Neon connection strings (sslmode=require) work
  * as-is — node-postgres parses the connection string.
  */
-import { readdir, readFile, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
