@@ -1,0 +1,16 @@
+{
+  "$schema": "https://railway.app/railway.schema.json",
+  "services": {
+    "api": {
+      "dockerfilePath": "Dockerfile.api",
+      "startCommand": "node apps/api/dist/src/server.js",
+      "healthcheckPath": "/health",
+      "healthcheckTimeout": 30
+    },
+    "web": {
+      "dockerfilePath": "Dockerfile.web",
+      "healthcheckPath": "/",
+      "healthcheckTimeout": 30
+    }
+  }
+}
