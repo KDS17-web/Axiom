@@ -29,3 +29,7 @@ CI is defined in `.github/workflows/ci.yml` and runs on pushes and pull requests
 ## Database migrations
 
 Apply `db/migrations/*.sql` in filename order with `npm run db:migrate`. Auth requires migrations before use.
+
+## Stripe billing
+
+Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, and `STRIPE_PRICE_PLUS` in the API environment. Pro is $29/month and Plus is $79/month. Owners/admins use `/billing/checkout` to create a Stripe Checkout subscription and `/billing/portal` to manage an existing subscription. Stripe webhook events at `/billing/webhook` synchronize the `subscriptions` row and `/billing/status` exposes the current plan. Canceled subscriptions retain their plan label but have status `canceled`; a new checkout can be started afterward.

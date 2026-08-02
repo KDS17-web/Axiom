@@ -64,3 +64,7 @@ npm test
 ```
 
 The API output is `apps/api/dist/src/server.js`. Both Dockerfiles use non-root runtime users. The API listens on injected `PORT` (local fallback `8081`); the web runtime listens on injected `PORT` and serves the Vite output. Live verification against a real database is still pending `DATABASE_URL`.
+
+## Stripe webhooks
+
+In the Stripe Dashboard, create a webhook endpoint at `https://<api-host>/billing/webhook` and subscribe to `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET`. Use test-mode `sk_test_`/`whsec_` keys and test price IDs for staging; switch all Stripe keys and price IDs together for live mode.
