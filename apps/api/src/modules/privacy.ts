@@ -31,10 +31,22 @@ export function registerPrivacy(app: FastifyInstance, pool: Pool) {
   app.delete('/privacy/account', { config: { rateLimit: { max: 3, timeWindow: '1 hour' } } }, async (req, reply) => {
     const userId = await loadUser(pool, req, reply); if (!userId) return;
     const parsed = emptyInput.safeParse(req.body); if (!parsed.success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid input' } });
+    // Deleting the user alone orphans the orgs they own (org_members rows cascade
+    // away, but the orgs themselves survive). Delete owned orgs first, inside a
+    // transaction: org deletion cascades their memberships and subscriptions.
+    const client = await pool.connect();
     try {
-      await pool.query('DELETE FROM users WHERE id=$1', [userId]);
+      await client.query('BEGIN');
+      await client.query('DELETE FROM orgs WHERE id IN (SELECT org_id FROM org_members WHERE user_id=$1 AND role=$2)', [userId, 'owner']);
+      await client.query('DELETE FROM users WHERE id=$1', [userId]);
+      await client.query('COMMIT');
       reply.header('set-cookie', 'axiom_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
       return { ok: true };
-    } catch { return reply.code(503).send({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Service unavailable' } }); }
+    } catch {
+      await client.query('ROLLBACK').catch(() => {});
+      return reply.code(503).send({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Service unavailable' } });
+    } finally {
+      client.release();
+    }
   });
 }

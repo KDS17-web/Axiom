@@ -252,6 +252,8 @@ describe('live DB integration (real Neon PostgreSQL)', () => {
     });
     expect(reg.statusCode).toBe(201);
     const userId = reg.json().user.id;
+    const orgId = reg.json().orgs[0].id;
+    expect(orgId).toBeTruthy();
     const ck = sessionCookie(reg);
 
     const del = await app.inject({
@@ -271,5 +273,14 @@ describe('live DB integration (real Neon PostgreSQL)', () => {
       [userId]
     );
     expect(memberships.rows[0].n).toBe(0);
+
+    // The org the user owned must not be left behind orphaned.
+    const orgs = await pool.query('SELECT id, name FROM orgs WHERE id=$1', [orgId]);
+    expect(orgs.rowCount).toBe(0);
+    const orgMemberships = await pool.query(
+      'SELECT count(*)::int AS n FROM org_members WHERE org_id=$1',
+      [orgId]
+    );
+    expect(orgMemberships.rows[0].n).toBe(0);
   });
 });
