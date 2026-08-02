@@ -15,6 +15,7 @@ This machine's `/home` volume is only **300M**, so dependencies must never land 
   mkdir -p /var/lib/axiom-deps/node_modules /home/team/shared/axiom/node_modules
   sudo mount --bind /var/lib/axiom-deps/node_modules /home/team/shared/axiom/node_modules
   ```
+  Sandbox/machine restarts can wipe `/var/lib` entirely — if `node_modules` is empty afterwards, re-establish the mount and re-run `npm install` (the lockfile is committed; the cache rebuilds).
 - **npm cache lives at `/var/lib/npm-cache`** — export it in every shell before `npm install`:
   ```sh
   export npm_config_cache=/var/lib/npm-cache
