@@ -46,4 +46,10 @@ npm run db:migrate
 
 `apps/api` modular Fastify service; `apps/web` Vite frontend; `packages/shared` schemas; `db/migrations` PostgreSQL. Tables use UUIDs, FK indexes and safe deletes; design is RLS-friendly because tenant access is scoped through org_members/org_id. Enable policies in the auth task.
 
-Auth hooks are placeholders only; password hashing, Google OAuth, sessions, billing and AI are intentionally next.
+## Auth
+
+Email/password endpoints: `POST /auth/register` (`email`, `password` 10+ chars, `name`), `POST /auth/login`, `POST /auth/logout`, and `GET /auth/me`. Auth responses set an HttpOnly, SameSite=Lax cookie containing a random 32-byte token; only its SHA-256 hash is stored in `sessions`, with a 30-day expiry. Set `COOKIE_SECURE=true` in HTTPS deployments. Auth routes are rate limited and audit register/login/logout events.
+
+Google endpoints are `GET /auth/google` and `/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` plus the registered callback URL to enable them; otherwise they return 503. The API uses `WEB_ORIGIN` for callback construction. Org membership roles are owner/admin/member and are exposed by `/auth/me`; use `requireAuth` and `requireRole` from `apps/api/src/modules/auth.ts` for future modules.
+
+The web app provides `/login` and `/signup` pages and uses credentialed fetches. Run migrations with `npm run db:migrate` before using auth.
