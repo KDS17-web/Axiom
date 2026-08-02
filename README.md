@@ -22,6 +22,10 @@ This machine's `/home` volume is only **300M**, so dependencies must never land 
 
 `npm install`, then `npm run dev:api` and `npm run dev:web`. API routes include email auth (`/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`), Google OAuth, and authenticated `/insights/analyze`. `npm test` runs API unit tests and shared type-check. Production builds: `npm run build -w @axiom/shared && npm run build -w @axiom/api && npm run build -w @axiom/web`.
 
+## Quality rails
+
+CI is defined in `.github/workflows/ci.yml` and runs on pushes and pull requests to `main`; it activates once this repository is connected to GitHub. See `DEPLOYMENT.md` for the architecture, complete environment table, Docker usage, and scaling guidance.
+
 ## Database migrations
 
 Apply `db/migrations/*.sql` in filename order with `npm run db:migrate`. Auth requires migrations before use.
