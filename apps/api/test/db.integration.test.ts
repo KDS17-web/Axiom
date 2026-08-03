@@ -1,46 +1,28 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { Pool } from 'pg';
 import { buildApp } from '../src/app.js';
 
 /**
  * LIVE database integration tests.
  *
- * These run against the REAL PostgreSQL database (Neon) whose connection
- * string lives in the repo-root .env file. The shell environment may carry a
- * stale/invalid DATABASE_URL, so we load .env here and force-set it into
- * process.env (each vitest file runs in its own forked process, so this does
- * not affect the mock-pool unit tests in sibling files).
+ * These run against the REAL PostgreSQL database (Neon). The connection
+ * string must be supplied by the caller (for example, by sourcing the repo
+ * .env before running the suite). CI intentionally has no database secret,
+ * so skip this file rather than failing test discovery or opening a bad
+ * connection.
  *
  * Every user created here uses a throwaway `verify-*@axiom.test` address and
  * is removed afterward (via the privacy endpoint and a direct-SQL sweep).
  */
-const envFile = new URL('../../../.env', import.meta.url);
-
-function loadDotEnvFile(): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const raw of readFileSync(envFile, 'utf8').split('\n')) {
-    const line = raw.trim();
-    if (!line || line.startsWith('#')) continue;
-    const eq = line.indexOf('=');
-    if (eq === -1) continue;
-    const key = line.slice(0, eq).trim();
-    let value = line.slice(eq + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    out[key] = value;
-  }
-  return out;
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  console.info('Skipping live DB integration tests: DATABASE_URL is not set.');
 }
 
-const env = loadDotEnvFile();
-Object.assign(process.env, env);
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Keep a valid-looking inert URL for the skipped branch; no query is issued.
+const pool = new Pool({
+  connectionString: databaseUrl ?? 'postgresql://localhost/axiom-ci-skipped',
+});
 
 const uniqueEmail = () =>
   `verify-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@axiom.test`;
@@ -54,7 +36,7 @@ const sessionCookie = (res: { headers: Record<string, unknown> }): string => {
   return `axiom_session=${match[1]}`;
 };
 
-describe('live DB integration (real Neon PostgreSQL)', () => {
+(databaseUrl ? describe : describe.skip)('live DB integration (real Neon PostgreSQL)', () => {
   beforeAll(async () => {
     await pool.query('SELECT 1'); // fail fast if the DB is unreachable
   });
