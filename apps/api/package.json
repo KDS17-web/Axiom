@@ -7,7 +7,7 @@
     "prebuild": "npm run build -w @axiom/shared",
     "build": "tsc",
     "pretest": "npm run build -w @axiom/shared",
-    "test": "vitest run --maxWorkers=1"
+    "test": "vitest run"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",
